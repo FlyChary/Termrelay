@@ -79,9 +79,14 @@ termrelay/
 │   └── gar_headtohead.py            # Table 3
 │
 ├── scripts/{build_index,generate_labels,train}.py
-└── tests/
-    ├── test_invariants.py           # 签名≤30、seeds⊆V_A、P_S⊂P_D、pid 空间一致
-    └── test_features.py             # 六维归一化范围、常数随 ckpt 往返
+├── tests/
+│   ├── test_invariants.py           # 签名≤30、seeds⊆V_A、P_S⊂P_D、pid 空间一致
+│   └── test_features.py             # 六维归一化范围、常数随 ckpt 往返
+│
+├── data/{wiki,twowiki,musique,hotpotqa}/   # 语料与数据集（不入库，见下）
+├── models/all-MiniLM-L6-v2/         # 编码器权重（不入库，见下）
+├── indexes/                         # 索引构建产物（不入库，见下）
+└── checkpoints/                     # 训练 ckpt + split.json（不入库，见下）
 ```
 
 ## 安装
@@ -89,6 +94,40 @@ termrelay/
 ```bash
 pip install -e .
 ```
+
+## 数据与模型：目录布局与配置
+
+**规范布局**（仓库根下，全部已在 `.gitignore` 中排除，不入库）：
+
+```
+termrelay/
+├── models/all-MiniLM-L6-v2/         # 稠密编码器权重（本地加载，不走 HF 下载）
+├── data/
+│   ├── wiki/                        # 段落语料（段落 → pid）
+│   ├── twowiki/  musique/  hotpotqa/   # 各数据集（queries 等）
+│   └── processed/  indices/         # 中间产物（缓存、索引原始文件）
+├── indexes/                         # build_index.py 构建产物：signatures / sparse / dense
+└── checkpoints/                     # 训练 ckpt + split.json（含 calibration 段）
+```
+
+**配置方式**（`src/` 不读 yaml，由 `scripts/`、`experiments/` 加载，路径相对仓库根）：
+
+- `configs/base.yaml`
+  - `encoder.model`：编码器标识，默认 `sentence-transformers/all-MiniLM-L6-v2`，
+    脚本实际从 `models/` 下同名目录本地加载
+  - `paths.corpus`：段落语料目录（默认 `data/wiki`）
+  - `paths.index_dir` / `paths.checkpoints` / `paths.outputs`：构建产物、
+    ckpt、输出目录
+  - `training`：重训超参（lr / batch_size / epochs / seeds / split）
+- `configs/datasets/{twowiki,musique,hotpotqa}.yaml`
+  - `path`：数据集目录（如 `data/twowiki/`）
+  - `target` / `kappa`：靶定义与 κ（评测口径）
+- `configs/methods/*.yaml`：各方法/基线的池参数（不涉数据路径）
+
+**⚠️ 迁移过渡状态**：`scripts/` 与 `src/termrelay/eval/runner.py` 目前仍硬编码
+`WQ = D:/工作/2026/07/wqrag`（带"迁移期间临时"注释），权重、ckpt、
+`data/processed/*` 实际从旧 wqrag 目录读取。收尾时需把模型/数据拷入上表布局，
+并将各脚本 `WQ` 引用切到仓库根，再删硬编码。
 
 ## 迁移状态（wqrag → termrelay 五步，2026-08-21 全部完成）
 
