@@ -1,0 +1,4 @@
+# TermRelay 深层档：P_D = σ50 ∪ h50
+name: termrelay_d
+pool:
+  mode: deep      # σ50（BridgeTermScorer top-50 词）∪ h50（hybrid 尾部 50）

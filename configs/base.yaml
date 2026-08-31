@@ -1,0 +1,28 @@
+# 基础配置：编码器、reranker 端点、路径
+encoder:
+  # MiniLM 稠密编码器（384d）
+  model: "sentence-transformers/all-MiniLM-L6-v2"
+
+reranker:
+  endpoint: "http://localhost:8000"  # BGE reranker HTTP 服务
+  timeout: 30
+
+paths:
+  corpus: "data/wiki"        # 段落语料
+  index_dir: "indexes/"      # 构建产物：signatures / sparse / dense
+  checkpoints: "checkpoints/"
+  outputs: "outputs/"
+
+training:
+  # 训练超参（逐字同 warmstart_prf_p3.yaml training 段 + p77 重训口径）
+  lr: 1.0e-3                 # AdamW 恒定学习率
+  weight_decay: 1.0e-5
+  batch_size: 4
+  dropout: 0.1
+  epochs: 8                  # ≤8 epoch
+  seeds: [42, 43, 44]
+  split:
+    val_seed: 42             # 全量 90/10 切出 val
+    val_frac: 0.1
+    dev_seed: 7              # train 侧再切 10% 作 dev（checkpoint 选点专用）
+    dev_frac: 0.1

@@ -1,0 +1,4 @@
+# 基线：lemma 底线（仅词形归一 + lemma 匹配，无扩池）
+name: lemma
+pool:
+  mode: lemma     # lemma 底线

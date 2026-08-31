@@ -1,0 +1,4 @@
+# 基线：纯 hybrid K 扫描
+name: hybrid_depth
+pool:
+  mode: hybrid_k  # 仅按 hybrid 首轮深度 K 截断，无桥接词中转

@@ -1,0 +1,5 @@
+# TwoWikiMH：靶 = 每个 gold 标题的首个 pid，κ = 10
+name: twowiki
+target: first_pid_per_gold_title
+kappa: 10
+path: "data/twowiki/"

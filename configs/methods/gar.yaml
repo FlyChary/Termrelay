@@ -1,0 +1,4 @@
+# 基线：语料图扩池（GAR）
+name: gar
+pool:
+  mode: gar       # 基于语料共现图扩池

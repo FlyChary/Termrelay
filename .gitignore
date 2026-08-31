@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# IDE / 工具
+.idea/
+.claude/settings.local.json
+
+# 实验产物与缓存（pkl 缓存，可重跑生成，7.9G）
+outputs/
+
+# 报告中的原始逐条数据（几百 MB，可重跑生成；保留 .md/.json 摘要）
+reports/*.jsonl
+
+# 其他
+*.log
+.ipynb_checkpoints/

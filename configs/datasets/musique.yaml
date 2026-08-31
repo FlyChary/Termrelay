@@ -1,0 +1,5 @@
+# MuSiQue：靶 = supporting 段落 pid，κ = 10
+name: musique
+target: supporting_paragraph_pids
+kappa: 10
+path: "data/musique/"

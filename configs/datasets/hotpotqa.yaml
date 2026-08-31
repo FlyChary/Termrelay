@@ -1,0 +1,5 @@
+# HotpotQA：靶 = supporting-fact 标题，κ = 5
+name: hotpotqa
+target: supporting_facts_titles
+kappa: 5
+path: "data/hotpotqa/"

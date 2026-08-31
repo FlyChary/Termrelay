@@ -1,0 +1,4 @@
+# TermRelay 浅层档：P_S = σ45 ∪ h5
+name: termrelay_s
+pool:
+  mode: shallow   # σ45（BridgeTermScorer top-45 词）∪ h5（hybrid 尾部 5）

@@ -1,0 +1,13 @@
+[project]
+name = "termrelay"
+version = "0.1.0"
+description = "TermRelay: 桥接词中转的多跳检索框架（TermRelay S/D + 基线）"
+requires-python = ">=3.10"
+# TODO: 依赖待补充 — spacy, yake, keybert, sentence-transformers, faiss-cpu, pyyaml, torch, httpx ...
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
