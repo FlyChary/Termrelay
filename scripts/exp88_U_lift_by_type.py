@@ -83,10 +83,10 @@ TRAIN_SPLIT = {
     "hotpotqa": WQ / "checkpoints/warmstart_prf_p39/split.json",
 }
 TRAIN_LIB = {
-    "musique": dict(sparse="E:/wqrag_indices/musique_train/sparse",
+    "musique": dict(sparse=str(ROOT / "indexes/musique_train/sparse"),
                     page_keywords=WQ / "data/processed/musique/"
                                    "train_page_keywords.jsonl"),
-    "2wiki": dict(sparse="E:/wqrag_indices/2wiki_train/sparse",
+    "2wiki": dict(sparse=str(ROOT / "indexes/2wiki_train/sparse"),
                   page_keywords=WQ / "data/processed/2wiki/"
                                  "train_page_keywords.jsonl"),
     "hotpotqa": None,

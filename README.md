@@ -124,10 +124,9 @@ termrelay/
   - `target` / `kappa`：靶定义与 κ（评测口径）
 - `configs/methods/*.yaml`：各方法/基线的池参数（不涉数据路径）
 
-**⚠️ 迁移过渡状态**：`scripts/` 与 `src/termrelay/eval/runner.py` 目前仍硬编码
-`WQ = D:/工作/2026/07/wqrag`（带"迁移期间临时"注释），权重、ckpt、
-`data/processed/*` 实际从旧 wqrag 目录读取。收尾时需把模型/数据拷入上表布局，
-并将各脚本 `WQ` 引用切到仓库根，再删硬编码。
+**路径引用**：各脚本统一从仓库根推导（`ROOT = Path(__file__).resolve()...`，
+`WQ = ROOT`），模型、ckpt、索引、`data/processed/*` 全部读本地布局，
+已不再依赖旧 wqrag 目录（2026-08-27 退役）。
 
 ## 迁移状态（wqrag → termrelay 五步，2026-08-21 全部完成）
 

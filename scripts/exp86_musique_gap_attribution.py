@@ -80,7 +80,7 @@ from termrelay.index.signatures import TextPreprocessor  # noqa: E402
 # 路径（exp85 同口径，训练侧库）
 LABEL = WQ / "data/processed/musique/pseudo_labels/musique_train_prf.jsonl"
 SPLIT = WQ / "checkpoints/warmstart_exp50_musique/split.json"
-SPARSE_DIR = "E:/wqrag_indices/musique_train/sparse"
+SPARSE_DIR = str(ROOT / "indexes/musique_train/sparse")
 PAGE_KW = WQ / "data/processed/musique/train_page_keywords.jsonl"
 CORPUS = WQ / "data/processed/musique/train_corpus.jsonl"
 TRAIN_Q = WQ / "data/processed/musique/train_queries.jsonl"

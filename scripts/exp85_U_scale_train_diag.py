@@ -12,7 +12,7 @@
 
 ⚠ 库口径（首跑教训，_probe_pid_space.py 坐实）：xdata 标签在**训练侧库**
 生成（musique 84,559 页 vs eval 21,100；训练 target 仅 8.6% 在 eval 库）→
-M/U/特征全部必须用训练侧库（train_page_keywords + E:/wqrag_indices/
+M/U/特征全部必须用训练侧库（train_page_keywords + indexes/
 {ds}_train/sparse），与训练 dataset 的 FeatureContext 同库；hotpot 单库。
 首跑的 musique/2wiki 数（eval 库）全部作废。
 
@@ -86,10 +86,10 @@ TRAIN_SPLIT = {
 # 用训练侧库，与训练 dataset 的 FeatureContext 同库。hotpot 单库（train=
 # eval），直接用 eval 侧。
 TRAIN_LIB = {
-    "musique": dict(sparse="E:/wqrag_indices/musique_train/sparse",
+    "musique": dict(sparse=str(ROOT / "indexes/musique_train/sparse"),
                     page_keywords=WQ / "data/processed/musique/"
                                    "train_page_keywords.jsonl"),
-    "2wiki": dict(sparse="E:/wqrag_indices/2wiki_train/sparse",
+    "2wiki": dict(sparse=str(ROOT / "indexes/2wiki_train/sparse"),
                   page_keywords=WQ / "data/processed/2wiki/"
                                  "train_page_keywords.jsonl"),
     "hotpotqa": None,   # 单库，用 DATASETS 的 eval 侧

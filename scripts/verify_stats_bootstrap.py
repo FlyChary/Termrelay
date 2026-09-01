@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from termrelay.eval.stats import (CELLS,  # noqa: E402
                                   interaction_summary)
 
-WQ = Path("D:/工作/2026/07/wqrag")
+WQ = ROOT                                  # 本地布局（原 wqrag 旧目录已退役）
 DEV = WQ / "data" / "processed" / "2wiki" / "dev_queries.jsonl"
 CORPUS = WQ / "data" / "processed" / "2wiki" / "corpus.jsonl"
 CACHE = WQ / "data" / "processed" / "2wiki" / ".cache"

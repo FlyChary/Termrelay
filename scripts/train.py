@@ -51,16 +51,16 @@ from termrelay.train.dataset import MultiPositivePRFDataset  # noqa: E402
 from termrelay.train.loop import (make_splits, selected_epoch,  # noqa: E402
                                   set_train_rng, train_seed)
 
-# ---- wqrag 旧目录路径（迁移期间临时）----
-WQ = Path("D:/工作/2026/07/wqrag")
+# ---- 本地数据/索引/ckpt 布局 ----
+WQ = ROOT
 MODEL_PATH = WQ / "models" / "all-MiniLM-L6-v2"
 QUOTA = 5
 
 DATASETS = {
     "hotpotqa": dict(
         prf=WQ / "data/processed/pseudo_labels/dev_distractor_prf_v3.jsonl",
-        sparse="E:/wqrag_indices/sparse",
-        dense="E:/wqrag_indices/page_text_faiss",
+        sparse=str(ROOT / "indexes/sparse"),
+        dense=str(ROOT / "indexes/page_text_faiss"),
         page_keywords=WQ / "data/processed/keywords/page_keywords.jsonl",
         selection_metric="dev_all",
         # exp77 干净协议常数（5,998 train 标定；新训必须用干净常数）
@@ -68,8 +68,8 @@ DATASETS = {
     ),
     "2wiki": dict(
         prf=WQ / "data/processed/2wiki/pseudo_labels/2wiki_train_prf.jsonl",
-        sparse="E:/wqrag_indices/2wiki/sparse",
-        dense="E:/wqrag_indices/2wiki/dense_page",
+        sparse=str(ROOT / "indexes/2wiki/sparse"),
+        dense=str(ROOT / "indexes/2wiki/dense_page"),
         page_keywords=WQ / "data/processed/2wiki/page_keywords.jsonl",
         corpus=WQ / "data/processed/2wiki/corpus.jsonl",
         calib_root=WQ / "checkpoints/warmstart_exp50_2wiki",
@@ -77,8 +77,8 @@ DATASETS = {
     ),
     "musique": dict(
         prf=WQ / "data/processed/musique/pseudo_labels/musique_train_prf.jsonl",
-        sparse="E:/wqrag_indices/musique/sparse",
-        dense="E:/wqrag_indices/musique/dense_page",
+        sparse=str(ROOT / "indexes/musique/sparse"),
+        dense=str(ROOT / "indexes/musique/dense_page"),
         page_keywords=WQ / "data/processed/musique/page_keywords.jsonl",
         corpus=WQ / "data/processed/musique/corpus.jsonl",
         calib_root=WQ / "checkpoints/warmstart_exp50_musique",

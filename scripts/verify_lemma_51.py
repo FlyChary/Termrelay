@@ -39,8 +39,8 @@ from termrelay.rerank.base import NoopReranker  # noqa: E402
 from termrelay.retrieve.hybrid import Round1Builder  # noqa: E402
 from termrelay.select.heuristics import SeedsOnly  # noqa: E402
 
-# ---- wqrag 旧数据路径（迁移期间临时） ----
-WQ = Path("D:/工作/2026/07/wqrag")
+# ---- 本地数据/索引路径 ----
+WQ = ROOT
 SPARSE_DIR = WQ / "data" / "indices" / "sparse"
 VAL_QIDS = WQ / "checkpoints" / "warmstart_prf_p33" / "val_query_ids.json"
 PRF = WQ / "data" / "processed" / "pseudo_labels" / "dev_distractor_prf_v3.jsonl"

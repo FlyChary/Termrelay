@@ -5,7 +5,8 @@ import json, sys
 from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 
-WQ = Path("D:/工作/2026/07/wqrag")
+ROOT = Path(__file__).resolve().parent.parent
+WQ = ROOT                                  # 本地布局（原 wqrag 旧目录已退役）
 
 def p(*a):
     print(" ".join(str(x) for x in a), flush=True)

@@ -81,8 +81,8 @@ from termrelay.retrieve.hybrid import Round1Builder  # noqa: E402
 from termrelay.select.features import NormConstants  # noqa: E402
 from termrelay.select.scorer import BridgeTermScorer  # noqa: E402
 
-# ---- wqrag 旧目录路径（迁移期间临时）----
-WQ = Path("D:/工作/2026/07/wqrag")
+# ---- 本地数据/模型/ckpt 布局 ----
+WQ = ROOT
 MODEL_PATH = WQ / "models" / "all-MiniLM-L6-v2"
 QUOTA = 5                       # 非种子额度（旧 nonseed_quota → n_terms）
 ANCHORS = {"hotpotqa": 87.4, "2wiki": 58.0, "musique": 35.4}
@@ -163,8 +163,8 @@ def run_dataset(ds: str, client: BGERerankerClient, device: str,
 
     # ---------- 数据集专属装载 ----------
     if ds == "hotpotqa":
-        sparse = SparseRetriever.load("E:/wqrag_indices/sparse")
-        dense = DenseIndex.load("E:/wqrag_indices/page_text_faiss")
+        sparse = SparseRetriever.load(str(ROOT / "indexes/sparse"))
+        dense = DenseIndex.load(str(ROOT / "indexes/page_text_faiss"))
         page_keywords = load_page_keywords(
             WQ / "data/processed/keywords/page_keywords.jsonl")
         queries = load_val_queries(
@@ -194,8 +194,8 @@ def run_dataset(ds: str, client: BGERerankerClient, device: str,
             return all_at_k(pids, entries[qid]["target_passage_ids"], 10), \
                 all_at_k(pids, entries[qid]["target_passage_ids"], 5)
     else:
-        sparse = SparseRetriever.load(f"E:/wqrag_indices/{ds}/sparse")
-        dense = DenseIndex.load(f"E:/wqrag_indices/{ds}/dense_page")
+        sparse = SparseRetriever.load(str(ROOT / f"indexes/{ds}/sparse"))
+        dense = DenseIndex.load(str(ROOT / f"indexes/{ds}/dense_page"))
         page_keywords = load_page_keywords(
             WQ / f"data/processed/{ds}/page_keywords.jsonl")
         pid2text, pid2title = {}, {}

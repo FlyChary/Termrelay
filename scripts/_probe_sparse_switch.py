@@ -5,15 +5,15 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path("D:/code/LocalProject/Termrelay")
 sys.path.insert(0, str(ROOT / "src"))
-WQ = Path("D:/工作/2026/07/wqrag")
+WQ = ROOT                                  # 本地布局（原 wqrag 旧目录已退役）
 
 from termrelay.index.sparse import SparseRetriever  # noqa: E402
 
 def p(*a):
     print(" ".join(str(x) for x in a), flush=True)
 
-ev = SparseRetriever.load("E:/wqrag_indices/2wiki/sparse")
-tr = SparseRetriever.load("E:/wqrag_indices/2wiki_train/sparse")
+ev = SparseRetriever.load(str(ROOT / "indexes/2wiki/sparse"))
+tr = SparseRetriever.load(str(ROOT / "indexes/2wiki_train/sparse"))
 p(f"eval 2wiki sparse pages: {ev.matrix.shape[0]}   "
   f"train 2wiki sparse pages: {tr.matrix.shape[0]}")
 p(f"eval  kw_to_id: {len(ev.keyword_to_id)}   "

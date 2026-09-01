@@ -33,15 +33,17 @@ from termrelay.select.features import NormConstants
 from termrelay.select.scorer import BridgeTermScorer
 from termrelay.types import Query
 
-WQ = Path("D:/工作/2026/07/wqrag")          # 迁移期间临时
+# 仓库根（src/termrelay/eval/runner.py 上四级）
+ROOT = Path(__file__).resolve().parents[3]
+WQ = ROOT                                  # 本地布局（原 wqrag 旧目录已退役）
 MODEL_PATH = WQ / "models" / "all-MiniLM-L6-v2"
 SEEDS = (42, 43, 44)
 QUOTA = 5                                    # 非种子额度（旧 nonseed_quota）
 
 DATASETS: Dict[str, dict] = {
     "hotpotqa": dict(
-        sparse="E:/wqrag_indices/sparse",
-        dense="E:/wqrag_indices/page_text_faiss",
+        sparse=str(ROOT / "indexes/sparse"),
+        dense=str(ROOT / "indexes/page_text_faiss"),
         page_keywords=WQ / "data/processed/keywords/page_keywords.jsonl",
         ckpt_root=WQ / "checkpoints/warmstart_prf_p77",
         metrics_dir=WQ / "logs/warmstart_prf_p77",
@@ -50,8 +52,8 @@ DATASETS: Dict[str, dict] = {
         norm=NormConstants(c_idf=11.413, c_kb=0.8687, c_sp=2.740578),
         kind="hotpot"),
     "2wiki": dict(
-        sparse="E:/wqrag_indices/2wiki/sparse",
-        dense="E:/wqrag_indices/2wiki/dense_page",
+        sparse=str(ROOT / "indexes/2wiki/sparse"),
+        dense=str(ROOT / "indexes/2wiki/dense_page"),
         page_keywords=WQ / "data/processed/2wiki/page_keywords.jsonl",
         corpus=WQ / "data/processed/2wiki/corpus.jsonl",
         dev=WQ / "data/processed/2wiki/dev_queries.jsonl",
@@ -59,8 +61,8 @@ DATASETS: Dict[str, dict] = {
         epoch_rule="sel_all10",
         kind="2wiki"),
     "musique": dict(
-        sparse="E:/wqrag_indices/musique/sparse",
-        dense="E:/wqrag_indices/musique/dense_page",
+        sparse=str(ROOT / "indexes/musique/sparse"),
+        dense=str(ROOT / "indexes/musique/dense_page"),
         page_keywords=WQ / "data/processed/musique/page_keywords.jsonl",
         corpus=WQ / "data/processed/musique/corpus.jsonl",
         dev=WQ / "data/processed/musique/dev_queries.jsonl",

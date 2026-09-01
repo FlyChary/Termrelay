@@ -36,8 +36,8 @@ from termrelay.retrieve.hybrid import Round1Builder  # noqa: E402
 from termrelay.select.heuristics import SeedsOnly  # noqa: E402
 from termrelay.types import Query, Round1  # noqa: E402
 
-# ---- wqrag 旧数据路径（迁移期间临时；缺失时真数据测试 skip） ----
-WQ = Path("D:/工作/2026/07/wqrag")
+# ---- 本地数据路径（缺失时真数据测试 skip） ----
+WQ = ROOT
 SPARSE_DIR = WQ / "data" / "indices" / "sparse"
 PAGE_KEYWORDS = WQ / "data" / "processed" / "keywords" / "page_keywords.jsonl"
 VAL_QIDS = WQ / "checkpoints" / "warmstart_prf_p33" / "val_query_ids.json"

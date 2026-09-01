@@ -35,8 +35,8 @@ from termrelay.train.labels import (PRF_PARAMS,  # noqa: E402
                                     GreedyPRFLabeler)
 from termrelay.train.loop import make_splits  # noqa: E402
 
-WQ = Path("D:/工作/2026/07/wqrag")
-SPARSE_DIR = "E:/wqrag_indices/sparse"
+WQ = ROOT
+SPARSE_DIR = str(ROOT / "indexes/sparse")
 PAGE_KEYWORDS = WQ / "data" / "processed" / "keywords" / "page_keywords.jsonl"
 PRF = WQ / "data" / "processed" / "pseudo_labels" / "dev_distractor_prf_v3.jsonl"
 
