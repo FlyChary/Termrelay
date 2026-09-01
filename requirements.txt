@@ -1,30 +1,32 @@
 # TermRelay 依赖
-# 依据 wqrag conda 环境（Python 3.11.15）实测版本对齐；只列代码实际
-# import 的直接依赖（src/scripts/experiments/tests 扫描所得），非
-# pip freeze 全量（该环境 114 项，含大量传递依赖）。
+# 只列代码实际 import 的直接依赖（src/scripts/experiments/tests 扫描所得），
+# 非 pip freeze 全量。约束给的是官方 PyPI 可安装的区间/版本，与 wqrag 环境
+# （Python 3.11.15）实测过的版本兼容；numpy/scipy/torch 在 wqrag 环境里
+# 分别来自清华镜像 / 本地 cu124 wheel，故此处区间按官方 PyPI 口径放宽。
 # Python >=3.10（见 pyproject.toml requires-python）。
 
 # --- 数值 / 稀疏·稠密检索 ---
-numpy==2.4.6
-scipy==1.17.1
+numpy>=2.2,<2.3
+scipy>=1.15,<1.16
 faiss-cpu==1.14.3
 
 # --- 模型 / 训练 ---
-# wqrag 环境为 cu124 本地 wheel；GPU 机需 CUDA 版本时改走 pytorch 官方源：
-#   pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cu124
-torch==2.5.0
+# +cu124 是本地版本标签，官方 PyPI 的 torch==2.5.0 是 CPU 版（匹配不到该标签），
+# 装此 pin 必须走 pytorch cu124 源，否则 pip 报 no matching version：
+#   pip install torch==2.5.0+cu124 --index-url https://download.pytorch.org/whl/cu124
+torch==2.5.0+cu124
 sentence-transformers==5.6.0
 transformers==5.14.1
 
 # --- 文本处理（签名页/lemma）---
 spacy==3.8.14
-# spaCy 模型不是 pip 依赖，另装（wqrag 环境为 3.8.0）：
+# spaCy 模型不是 pip 依赖，另装（wqrag 环境为 en_core_web_sm 3.8.0）：
 #   python -m spacy download en_core_web_sm
 
 # --- HTTP（BGE reranker 客户端）/ 配置 / 进度 ---
 requests==2.34.2
 PyYAML==6.0.3
-tqdm==4.69.0
+tqdm>=4.66,<4.71
 
 # --- 测试 ---
 pytest==9.1.1
