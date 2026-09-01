@@ -24,7 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -35,6 +35,12 @@ from termrelay.select.features import (WORD_FEATURE_DIM, FeatureContext,
                                        NormConstants)
 
 CACHE_VERSION_PRF = "prf_v1"
+
+# exp90 变体 W1：按 exp89 类型净收益加权（bridge 每词 net 3.3× shared）。
+# 贪心标签里的词额外 ×1.5（被搜索验证过）。evidence-only 理论上不进 A∩V，
+# 给 1.0 仅防御。
+W1_BASE_W: Dict[str, float] = {"bridge": 3.3, "shared": 1.0,
+                               "self-fb": 1.0, "evidence-only": 1.0}
 
 
 class MultiPositivePRFDataset(Dataset):
@@ -60,6 +66,16 @@ class MultiPositivePRFDataset(Dataset):
         特征归一化常数（训练哪组常数就用哪组；与部署侧同源）。
     cache_dir : Path, optional
         候选/标签/HN 的 content-hash 盘缓存目录。
+    weight_spec : str
+        目标权重方案。"baseline"（默认）= 现有均分（逐字不变）；
+        "w1"/"w2" = exp90 加权软标签，正例集扩到
+        ``Y' = (addition_order ∪ A档词) ∩ vocab ∖ seeds``：
+          - w1：w(t)=base_w[type]·(1.5 if t∈addition_order else 1.0)
+          - w2：w(t)=log(1+max(0,best_Δ(t)))
+        每行在 Y' 内归一化 Σ=1。
+    a_weights : dict, optional
+        ``query_id → {term → {"type","best_delta","tier"}}``（exp90 sidecar）。
+        仅 weight_spec∈("w1","w2") 需要；缺失/为 None 时该 query 用 baseline。
     """
 
     def __init__(
@@ -72,6 +88,8 @@ class MultiPositivePRFDataset(Dataset):
         mode: str = "multi_positive",
         consts: Optional[NormConstants] = None,
         cache_dir=None,
+        weight_spec: str = "baseline",
+        a_weights: Optional[Dict[str, dict]] = None,
     ) -> None:
         if mode in ("onehot",):
             mode = "multi_positive"   # 旧名兼容（命名误导，行为同一）
@@ -79,6 +97,11 @@ class MultiPositivePRFDataset(Dataset):
             raise SystemExit(
                 f"FATAL: mode 只支持 multi_positive（loo/binary 实验臂不迁），"
                 f"收到 {mode!r}")
+        if weight_spec not in ("baseline", "w1", "w2"):
+            raise SystemExit(
+                f"FATAL: weight_spec 只支持 baseline/w1/w2，收到 {weight_spec!r}")
+        self.weight_spec = weight_spec
+        self.a_weights = a_weights or {}
         self.mode = mode
         self.rows = prf_rows
         self.encoder = sbert_encoder
@@ -207,36 +230,106 @@ class MultiPositivePRFDataset(Dataset):
     # ------------------------------------------------------------------
     # 多正例目标（旧 mode="onehot" 分支逐字）
     # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 目标构建（baseline 逐字；w1/w2 = exp90 加权软标签）
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _term_weight(spec: str, w: str, add_set: set,
+                     info: dict) -> float:
+        """exp90 单条正例权。spec∈{w1,w2}；info = sidecar 该词 {type,best_delta}。"""
+        if spec == "w1":
+            base = W1_BASE_W.get(info.get("type", "evidence-only"), 1.0)
+            return base * (1.5 if w in add_set else 1.0)
+        # w2：按实测抬升幅度（exp88 best_Δ；median ~135、max ~8e4 → log 压缩）
+        delta = max(0.0, float(info.get("best_delta", 0.0)))
+        return float(np.log1p(delta))
+
+    @staticmethod
+    def _baseline_target(cands: List[str], add_set: set,
+                         in_loss: np.ndarray) -> Tuple[np.ndarray, int, bool]:
+        """净加词均分（现有行为逐字）。返回 (target, n_pos, has_signal)。"""
+        target = np.zeros(len(cands), dtype=np.float32)
+        add_idx = [i for i, w in enumerate(cands)
+                   if w in add_set and in_loss[i] > 0.5]
+        if add_idx:
+            target[add_idx] = 1.0 / len(add_idx)
+        return target, len(add_idx), len(add_set) > 0
+
+    def _row_target(self, r: dict, cands: List[str],
+                    in_loss: np.ndarray) -> Tuple[np.ndarray, int, bool]:
+        """单行目标。返回 (target, n_pos, has_signal)。
+
+        baseline：净加词均分（逐字同旧，n_pos=len(add∖seeds)、has_signal=len(add)>0）。
+        w1/w2：正例集 Y' = (addition_order ∪ A档词) ∩ vocab ∖ seeds，
+        每词按 _term_weight 计权、行内归一化 Σ=1；无正例/Σw=0 → 无信号。
+        sidecar 无该 query → 回退 baseline（绝不静默丢贪心词）。
+        """
+        add_set = set(r["addition_order"])
+        if self.weight_spec == "baseline":
+            return self._baseline_target(cands, add_set, in_loss)
+
+        aw = self.a_weights.get(r.get("query_id", ""))
+        if not aw:                       # sidecar 无此 query → baseline 回退
+            return self._baseline_target(cands, add_set, in_loss)
+
+        idx, wts = [], []
+        for i, w in enumerate(cands):
+            if in_loss[i] <= 0.5:
+                continue                        # seed → 出损失分母
+            if w not in add_set and aw.get(w, {}).get("tier") != "A":
+                continue                        # 既非贪心、非 A → 负例
+            info = aw.get(w)
+            if info is None:                    # 防御：sidecar 缺该词（生产不应发生）
+                continue
+            wt = self._term_weight(self.weight_spec, w, add_set, info)
+            if wt > 0.0:
+                idx.append(i)
+                wts.append(wt)
+        if not idx:
+            return (np.zeros(len(cands), dtype=np.float32), 0, False)
+        s = sum(wts)
+        if s > 0.0:
+            target = np.zeros(len(cands), dtype=np.float32)
+            for i, wt in zip(idx, wts):
+                target[i] = wt / s
+            return target, len(idx), True
+        return (np.zeros(len(cands), dtype=np.float32), 0, False)   # w2 Σw=0
+
     def _build_targets(self) -> None:
-        self.targets: List[np.ndarray] = []       # (N,) 多正例均分目标
+        self.targets: List[np.ndarray] = []       # (N,) 多正例目标（baseline 均分）
         self.lossmasks: List[np.ndarray] = []     # (N,) 进损失分母的候选
         self.is_seeds: List[np.ndarray] = []      # (N,) seed 标记
-        self.has_adds: List[bool] = []            # 有净加词（主损失门控）
-        entropies, max_masses = [], []
+        self.has_adds: List[bool] = []            # 有正例（主损失门控）
+        entropies, max_masses, ysizes = [], [], []
+        n_skip_w2 = 0
         for r, cands in zip(self.rows, self.candidates):
             n = len(cands)
             seed_set = set(r["seed_keywords"])
-            add_set = set(r["addition_order"])
             is_seed = np.array([w in seed_set for w in cands], dtype=np.float32)
             # exclude_seeds=True 逐字保留（锚点路径恒 True）：seeds 出损失分母
             in_loss = np.ones(n, dtype=np.float32)
             in_loss[is_seed > 0.5] = 0.0
-            # 多正例均分：净加词均分质量 1、其余严格 0（不经 gain/τ）
-            target = np.zeros(n, dtype=np.float32)
-            add_idx = [i for i, w in enumerate(cands)
-                       if w in add_set and in_loss[i] > 0.5]
-            if add_idx:
-                target[add_idx] = 1.0 / len(add_idx)
-                entropies.append(float(np.log(len(add_idx))))
-                max_masses.append(1.0 / len(add_idx))
+            target, n_pos, has_signal = self._row_target(r, cands, in_loss)
+            if self.weight_spec != "baseline" and n_pos == 0:
+                n_skip_w2 += 1                   # 无 A∩V 且无贪心（或 w2 Σw=0）
             self.targets.append(target)
             self.lossmasks.append(in_loss)
             self.is_seeds.append(is_seed)
-            self.has_adds.append(len(add_set) > 0)
+            self.has_adds.append(has_signal)
+            if has_signal:
+                ysizes.append(n_pos)
+                nz = target[target > 0.0]
+                entropies.append(float(-np.sum(nz * np.log(nz + 1e-30))))
+                max_masses.append(float(nz.max()))
         n_no_add = sum(1 for h in self.has_adds if not h)
-        print(f"[PRFDataset] mode={self.mode} exclude_seeds=True")
-        print(f"[PRFDataset] 无净加词行（主损失跳过）: "
-              f"{n_no_add}/{len(self.rows)}")
+        print(f"[PRFDataset] mode={self.mode} weight_spec={self.weight_spec} "
+              f"exclude_seeds=True")
+        print(f"[PRFDataset] 无正例行（主损失跳过）: {n_no_add}/{len(self.rows)}")
+        if self.weight_spec != "baseline":
+            mean_ys = float(np.mean(ysizes)) if ysizes else 0.0
+            print(f"[PRFDataset] 有正例行 mean |Y'| = {mean_ys:.2f} "
+                  f"（baseline 对照 = 均分净加词 ~1.76/行）")
+            print(f"[PRFDataset] 无 sidecar/Σw=0 跳过: {n_skip_w2} 行")
         if entropies:
             print(f"[PRFDataset] 目标分布熵（nats）: mean {np.mean(entropies):.3f} "
                   f"min {np.min(entropies):.3f} | 最大目标质量 mean "
